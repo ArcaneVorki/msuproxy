@@ -89,14 +89,22 @@ export default async function handler(req, res) {
       `https://msu.io/maplestoryn/api/msn/dynamicpricing/enhance-price/latest?itemId=${id}&period=0`,
       {
         headers: {
-          Accept: 'application/json',
-          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36',
-          Referer: 'https://msu.io/',
+          Accept: 'application/json, text/plain, */*',
+          'Accept-Language': 'en-US,en;q=0.9',
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
+          Referer: `https://msu.io/maplestoryn/gamestatus/dynamicpricing/${id}`,
+          Origin: 'https://msu.io',
+          'Sec-Fetch-Dest': 'empty',
+          'Sec-Fetch-Mode': 'cors',
+          'Sec-Fetch-Site': 'same-origin',
         },
         signal: AbortSignal.timeout(8000),
       }
     );
-    if (!up.ok) return res.status(up.status).json({ error: 'msu.io returned ' + up.status });
+    if (!up.ok) {
+      const snippet = (await up.text().catch(() => '')).replace(/\s+/g, ' ').slice(0, 200);
+      return res.status(up.status).json({ error: 'msu.io returned ' + up.status, snippet });
+    }
     full = await up.json();
   } catch (e) {
     return res.status(502).json({ error: 'proxy error: ' + (e && e.message ? e.message : e) });
